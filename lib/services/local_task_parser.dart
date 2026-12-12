@@ -1,4 +1,5 @@
 import '../models/action_item.dart';
+import 'due_date_resolver.dart';
 
 /// Deterministic offline parser that splits messy spoken dumps into clean
 /// [ActionItem]s with inferred due times, priorities, and category tags.
@@ -152,12 +153,15 @@ class LocalTaskParser {
 
     final title = _capitalizeFirst(working);
     final inferredTag = explicitTag ?? _inferTag(title);
+    final scheduledAt =
+        const DueDateResolver().resolve(dueLabel, now: timestamp);
 
     return ActionItem(
       id: '${timestamp.microsecondsSinceEpoch}_$index',
       title: title,
       rawTranscript: rawTranscript,
       dueLabel: dueLabel,
+      scheduledAt: scheduledAt,
       tag: inferredTag,
       priority: priority,
       createdAt: timestamp,

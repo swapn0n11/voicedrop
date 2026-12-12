@@ -4,9 +4,12 @@ import 'package:flutter/services.dart';
 
 import '../models/action_item.dart';
 import '../services/ai_task_refiner.dart';
+import '../services/due_date_resolver.dart';
 import '../services/local_task_parser.dart';
+import '../services/notification_service.dart';
 import '../services/task_repository.dart';
 import '../services/voice_capture_service.dart';
+import '../services/widget_sync_service.dart';
 
 enum CapturePhase {
   idle,
@@ -19,6 +22,9 @@ class VoiceDropController extends ChangeNotifier {
     required this._repository,
     required this._voiceService,
     this._localParser = const LocalTaskParser(),
+    this._dueDateResolver = const DueDateResolver(),
+    this._notificationService,
+    this._widgetSyncService,
     AiTaskRefiner? aiRefiner,
   }) : _aiRefiner = aiRefiner ?? AiTaskRefiner();
 
@@ -27,6 +33,9 @@ class VoiceDropController extends ChangeNotifier {
   final TaskRepository _repository;
   final VoiceCaptureService _voiceService;
   final LocalTaskParser _localParser;
+  final DueDateResolver _dueDateResolver;
+  final NotificationService? _notificationService;
+  final WidgetSyncService? _widgetSyncService;
   final AiTaskRefiner _aiRefiner;
 
   List<ActionItem> _tasks = [];
@@ -108,10 +117,39 @@ class VoiceDropController extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    _tasks = await _repository.loadTasks();
+    final loadedTasks = await _repository.loadTasks();
+    _tasks = [
+      for (final task in loadedTasks)
+        if (!task.isDone && task.dueLabel != null && task.scheduledAt == null)
+          task.copyWith(scheduledAt: _dueDateResolver.resolve(task.dueLabel))
+        else
+          task,
+    ];
     _settings = await _repository.loadSettings();
+    await _notificationService?.initialize();
+    Uri? pendingLaunchUri;
+    await _widgetSyncService?.initialize(
+      onWidgetLaunch: (uri) {
+        if (_isLoading) {
+          pendingLaunchUri = uri;
+        } else {
+          _handleWidgetUri(uri);
+        }
+      },
+    );
+    await _widgetSyncService?.syncTasks(_tasks);
     _isLoading = false;
     notifyListeners();
+
+    if (pendingLaunchUri != null) {
+      _handleWidgetUri(pendingLaunchUri!);
+    }
+  }
+
+  void _handleWidgetUri(Uri uri) {
+    if (uri.scheme == 'voicedrop' && uri.host == 'capture') {
+      Future.microtask(startVoiceDump);
+    }
   }
 
   void setFilter(TaskFilter filter) {
@@ -279,6 +317,13 @@ class VoiceDropController extends ChangeNotifier {
 
     if (parsed.isEmpty) {
       parsed = _localParser.parse(trimmed);
+    } else {
+      parsed = [
+        for (final item in parsed)
+          item.copyWith(
+            scheduledAt: _dueDateResolver.resolve(item.dueLabel),
+          ),
+      ];
     }
 
     if (parsed.isEmpty) {
@@ -291,6 +336,7 @@ class VoiceDropController extends ChangeNotifier {
 
     _tasks = [...parsed, ..._tasks];
     await _repository.saveTasks(_tasks);
+    await _syncSideEffectsForAdded(parsed);
 
     _phase = CapturePhase.idle;
     _liveTranscript = '';
@@ -301,6 +347,20 @@ class VoiceDropController extends ChangeNotifier {
     return parsed.length;
   }
 
+  Future<void> _syncSideEffectsForAdded(List<ActionItem> added) async {
+    await _widgetSyncService?.syncTasks(_tasks);
+    if (!_settings.notificationsEnabled) return;
+    final hasReminders = added.any((t) => t.scheduledAt != null);
+    if (hasReminders) {
+      final granted = await _notificationService?.requestPermission() ?? true;
+      if (granted) {
+        for (final item in added) {
+          await _notificationService?.scheduleForTask(item);
+        }
+      }
+    }
+  }
+
   Future<void> toggleTaskDone(String id) async {
     final idx = _tasks.indexWhere((t) => t.id == id);
     if (idx == -1) return;
@@ -308,21 +368,36 @@ class VoiceDropController extends ChangeNotifier {
     _triggerSelectionHaptic();
     final current = _tasks[idx];
     final nextDone = !current.isDone;
-    _tasks = List<ActionItem>.from(_tasks)
-      ..[idx] = current.copyWith(
-        isDone: nextDone,
-        completedAt: nextDone ? DateTime.now() : null,
-        clearCompletedAt: !nextDone,
-      );
+    final updated = current.copyWith(
+      isDone: nextDone,
+      completedAt: nextDone ? DateTime.now() : null,
+      clearCompletedAt: !nextDone,
+    );
+    _tasks = List<ActionItem>.from(_tasks)..[idx] = updated;
     await _repository.saveTasks(_tasks);
+    await _widgetSyncService?.syncTasks(_tasks);
+    if (nextDone) {
+      await _notificationService?.cancelForTask(id);
+    } else if (_settings.notificationsEnabled) {
+      await _notificationService?.scheduleForTask(updated);
+    }
     notifyListeners();
   }
 
   Future<void> updateTask(ActionItem updated) async {
     final idx = _tasks.indexWhere((t) => t.id == updated.id);
     if (idx == -1) return;
-    _tasks = List<ActionItem>.from(_tasks)..[idx] = updated;
+    final resolvedSchedule = _dueDateResolver.resolve(updated.dueLabel);
+    final normalized = updated.copyWith(
+      scheduledAt: resolvedSchedule,
+      clearScheduledAt: resolvedSchedule == null,
+    );
+    _tasks = List<ActionItem>.from(_tasks)..[idx] = normalized;
     await _repository.saveTasks(_tasks);
+    await _widgetSyncService?.syncTasks(_tasks);
+    if (_settings.notificationsEnabled) {
+      await _notificationService?.scheduleForTask(normalized);
+    }
     notifyListeners();
   }
 
@@ -336,6 +411,8 @@ class VoiceDropController extends ChangeNotifier {
     _recentlyDeletedIndex = idx;
     _tasks = List<ActionItem>.from(_tasks)..removeAt(idx);
     await _repository.saveTasks(_tasks);
+    await _widgetSyncService?.syncTasks(_tasks);
+    await _notificationService?.cancelForTask(id);
     notifyListeners();
     return removed;
   }
@@ -350,13 +427,22 @@ class VoiceDropController extends ChangeNotifier {
     _recentlyDeleted = null;
     _recentlyDeletedIndex = null;
     await _repository.saveTasks(_tasks);
+    await _widgetSyncService?.syncTasks(_tasks);
+    if (_settings.notificationsEnabled) {
+      await _notificationService?.scheduleForTask(item);
+    }
     notifyListeners();
   }
 
   Future<void> clearCompleted() async {
     _triggerMediumHaptic();
+    final completedIds = _tasks.where((t) => t.isDone).map((t) => t.id).toList();
     _tasks = _tasks.where((t) => !t.isDone).toList();
     await _repository.saveTasks(_tasks);
+    await _widgetSyncService?.syncTasks(_tasks);
+    for (final id in completedIds) {
+      await _notificationService?.cancelForTask(id);
+    }
     notifyListeners();
   }
 
@@ -364,6 +450,7 @@ class VoiceDropController extends ChangeNotifier {
     bool? aiEnabled,
     AiProvider? provider,
     bool? hapticsEnabled,
+    bool? notificationsEnabled,
     String? newApiKey,
     bool clearApiKey = false,
   }) async {
@@ -381,10 +468,24 @@ class VoiceDropController extends ChangeNotifier {
       aiEnabled: aiEnabled,
       provider: targetProvider,
       hapticsEnabled: hapticsEnabled,
+      notificationsEnabled: notificationsEnabled,
       hasApiKey: hasKey,
     );
     await _repository.saveSettings(_settings);
+    if (notificationsEnabled != null) {
+      if (notificationsEnabled) {
+        await _notificationService?.requestPermission();
+      }
+      await _notificationService?.syncAll(
+        _tasks,
+        enabled: _settings.notificationsEnabled,
+      );
+    }
     notifyListeners();
+  }
+
+  Future<void> sendTestNotification() async {
+    await _notificationService?.sendImmediateTest();
   }
 
   Future<String?> loadCurrentProviderApiKey() =>
@@ -409,6 +510,7 @@ class VoiceDropController extends ChangeNotifier {
   @override
   void dispose() {
     _tickTimer?.cancel();
+    _widgetSyncService?.dispose();
     _aiRefiner.dispose();
     super.dispose();
   }

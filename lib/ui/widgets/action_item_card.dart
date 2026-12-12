@@ -150,10 +150,15 @@ class ActionItemCard extends StatelessWidget {
                                   ),
                                 if (item.dueLabel != null)
                                   _MetaPill(
-                                    icon: CupertinoIcons.clock,
+                                    icon: item.scheduledAt != null && !item.isDone
+                                        ? CupertinoIcons.bell_fill
+                                        : CupertinoIcons.clock,
                                     label: item.dueLabel!,
                                     background: palette.elevatedSurface,
-                                    foreground: palette.secondaryLabel,
+                                    foreground: item.scheduledAt != null &&
+                                            !item.isDone
+                                        ? palette.label
+                                        : palette.secondaryLabel,
                                   ),
                                 if (item.tag != null)
                                   _MetaPill(

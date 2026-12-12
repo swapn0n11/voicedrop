@@ -43,6 +43,7 @@ class ActionItem {
     required this.createdAt,
     this.rawTranscript = '',
     this.dueLabel,
+    this.scheduledAt,
     this.tag,
     this.priority = TaskPriority.normal,
     this.isDone = false,
@@ -54,6 +55,7 @@ class ActionItem {
   final String title;
   final String rawTranscript;
   final String? dueLabel;
+  final DateTime? scheduledAt;
   final String? tag;
   final TaskPriority priority;
   final bool isDone;
@@ -67,6 +69,8 @@ class ActionItem {
     String? rawTranscript,
     String? dueLabel,
     bool clearDueLabel = false,
+    DateTime? scheduledAt,
+    bool clearScheduledAt = false,
     String? tag,
     bool clearTag = false,
     TaskPriority? priority,
@@ -81,6 +85,8 @@ class ActionItem {
       title: title ?? this.title,
       rawTranscript: rawTranscript ?? this.rawTranscript,
       dueLabel: clearDueLabel ? null : (dueLabel ?? this.dueLabel),
+      scheduledAt:
+          clearScheduledAt ? null : (scheduledAt ?? this.scheduledAt),
       tag: clearTag ? null : (tag ?? this.tag),
       priority: priority ?? this.priority,
       isDone: isDone ?? this.isDone,
@@ -95,6 +101,7 @@ class ActionItem {
         'title': title,
         'rawTranscript': rawTranscript,
         'dueLabel': dueLabel,
+        'scheduledAt': scheduledAt?.toIso8601String(),
         'tag': tag,
         'priority': priority.name,
         'isDone': isDone,
@@ -110,6 +117,9 @@ class ActionItem {
       title: json['title'] as String,
       rawTranscript: json['rawTranscript'] as String? ?? '',
       dueLabel: json['dueLabel'] as String?,
+      scheduledAt: json['scheduledAt'] != null
+          ? DateTime.tryParse(json['scheduledAt'] as String)
+          : null,
       tag: json['tag'] as String?,
       priority: TaskPriority.values.firstWhere(
         (p) => p.name == priorityName,
@@ -143,24 +153,28 @@ class VoiceSettings {
     this.aiEnabled = false,
     this.provider = AiProvider.gemini,
     this.hapticsEnabled = true,
+    this.notificationsEnabled = true,
     this.hasApiKey = false,
   });
 
   final bool aiEnabled;
   final AiProvider provider;
   final bool hapticsEnabled;
+  final bool notificationsEnabled;
   final bool hasApiKey;
 
   VoiceSettings copyWith({
     bool? aiEnabled,
     AiProvider? provider,
     bool? hapticsEnabled,
+    bool? notificationsEnabled,
     bool? hasApiKey,
   }) {
     return VoiceSettings(
       aiEnabled: aiEnabled ?? this.aiEnabled,
       provider: provider ?? this.provider,
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+      notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       hasApiKey: hasApiKey ?? this.hasApiKey,
     );
   }

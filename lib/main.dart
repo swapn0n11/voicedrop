@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'services/notification_service.dart';
 import 'services/task_repository.dart';
 import 'services/voice_capture_service.dart';
+import 'services/widget_sync_service.dart';
 import 'state/voicedrop_controller.dart';
 import 'theme/voicedrop_theme.dart';
 import 'ui/home_screen.dart';
@@ -20,6 +22,8 @@ void main() {
   final controller = VoiceDropController(
     repository: LocalTaskRepository(),
     voiceService: DeviceVoiceCaptureService(),
+    notificationService: LocalNotificationService(),
+    widgetSyncService: HomeWidgetSyncService(),
   )..init();
 
   runApp(VoiceDropApp(controller: controller));

@@ -2,8 +2,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voicedrop/main.dart';
 import 'package:voicedrop/models/action_item.dart';
+import 'package:voicedrop/services/notification_service.dart';
 import 'package:voicedrop/services/task_repository.dart';
 import 'package:voicedrop/services/voice_capture_service.dart';
+import 'package:voicedrop/services/widget_sync_service.dart';
 import 'package:voicedrop/state/voicedrop_controller.dart';
 
 class _InMemoryTaskRepository implements TaskRepository {
@@ -72,6 +74,58 @@ class _FakeVoiceCaptureService implements VoiceCaptureService {
   @override
   Future<void> stopListening() async {
     _listening = false;
+  }
+}
+
+class _FakeNotificationService implements NotificationService {
+  final List<String> scheduledIds = [];
+  final List<String> cancelledIds = [];
+  int testNotificationCount = 0;
+
+  @override
+  Future<void> cancelForTask(String id) async {
+    cancelledIds.add(id);
+  }
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<bool> requestPermission() async => true;
+
+  @override
+  Future<void> scheduleForTask(ActionItem item) async {
+    if (item.scheduledAt != null && !item.isDone) {
+      scheduledIds.add(item.id);
+    }
+  }
+
+  @override
+  Future<void> sendImmediateTest({
+    String title = 'VoiceDrop Reminder Active',
+    String body = 'Your voice-captured reminders will alert right on time.',
+  }) async {
+    testNotificationCount += 1;
+  }
+
+  @override
+  Future<void> syncAll(List<ActionItem> items, {required bool enabled}) async {}
+}
+
+class _FakeWidgetSyncService implements WidgetSyncService {
+  int syncCount = 0;
+  List<ActionItem> lastSynced = [];
+
+  @override
+  void dispose() {}
+
+  @override
+  Future<void> initialize({required void Function(Uri uri) onWidgetLaunch}) async {}
+
+  @override
+  Future<void> syncTasks(List<ActionItem> tasks) async {
+    syncCount += 1;
+    lastSynced = List.of(tasks);
   }
 }
 
@@ -144,5 +198,31 @@ void main() {
 
     expect(find.text('Email Alex'), findsOneWidget);
     expect(find.text('Buy espresso beans'), findsOneWidget);
+  });
+
+  testWidgets('Controller schedules notifications and syncs home widget',
+      (WidgetTester tester) async {
+    final repo = _InMemoryTaskRepository();
+    final voice = _FakeVoiceCaptureService();
+    final notifications = _FakeNotificationService();
+    final widgetSync = _FakeWidgetSyncService();
+    final controller = VoiceDropController(
+      repository: repo,
+      voiceService: voice,
+      notificationService: notifications,
+      widgetSyncService: widgetSync,
+    );
+    await controller.init();
+
+    await controller.submitTranscript('Call Maya tomorrow at 3pm');
+    expect(notifications.scheduledIds, hasLength(1));
+    expect(widgetSync.lastSynced, hasLength(1));
+
+    final taskId = controller.tasks.first.id;
+    await controller.toggleTaskDone(taskId);
+    expect(notifications.cancelledIds, contains(taskId));
+
+    await controller.sendTestNotification();
+    expect(notifications.testNotificationCount, 1);
   });
 }

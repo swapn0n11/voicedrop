@@ -22,6 +22,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   late bool _aiEnabled;
   late AiProvider _provider;
   late bool _hapticsEnabled;
+  late bool _notificationsEnabled;
   bool _obscureKey = true;
   bool _saving = false;
 
@@ -32,6 +33,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     _aiEnabled = settings.aiEnabled;
     _provider = settings.provider;
     _hapticsEnabled = settings.hapticsEnabled;
+    _notificationsEnabled = settings.notificationsEnabled;
     _loadExistingKey();
   }
 
@@ -55,6 +57,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
       aiEnabled: _aiEnabled,
       provider: _provider,
       hapticsEnabled: _hapticsEnabled,
+      notificationsEnabled: _notificationsEnabled,
       newApiKey: rawKey.isNotEmpty ? rawKey : null,
       clearApiKey: rawKey.isEmpty,
     );
@@ -153,7 +156,42 @@ class _SettingsSheetState extends State<SettingsSheet> {
                       'Subtle feedback on hold-to-talk and task completion.',
                     ),
                   ),
+                  Divider(height: 1, color: palette.hairline),
+                  SwitchListTile.adaptive(
+                    value: _notificationsEnabled,
+                    activeTrackColor: palette.success,
+                    activeThumbColor: Colors.white,
+                    onChanged: (value) =>
+                        setState(() => _notificationsEnabled = value),
+                    title: const Text('Due Time Reminders'),
+                    subtitle: const Text(
+                      'Schedule local alerts when a voice dump includes a time.',
+                    ),
+                  ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  await widget.controller.sendTestNotification();
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: palette.label,
+                  side: BorderSide(color: palette.hairline),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: Icon(
+                  CupertinoIcons.bell,
+                  size: 17,
+                  color: palette.accent,
+                ),
+                label: const Text('Send Test Reminder Notification'),
               ),
             ),
             if (_aiEnabled) ...[

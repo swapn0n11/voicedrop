@@ -28,6 +28,7 @@ class LocalTaskRepository implements TaskRepository {
   static const _aiEnabledKey = 'voicedrop_ai_enabled_v1';
   static const _providerKey = 'voicedrop_ai_provider_v1';
   static const _hapticsKey = 'voicedrop_haptics_v1';
+  static const _notificationsKey = 'voicedrop_notifications_v1';
 
   SharedPreferences? _prefs;
   final FlutterSecureStorage _secureStorage;
@@ -70,6 +71,7 @@ class LocalTaskRepository implements TaskRepository {
       aiEnabled: prefs.getBool(_aiEnabledKey) ?? false,
       provider: provider,
       hapticsEnabled: prefs.getBool(_hapticsKey) ?? true,
+      notificationsEnabled: prefs.getBool(_notificationsKey) ?? true,
       hasApiKey: apiKey != null && apiKey.trim().isNotEmpty,
     );
   }
@@ -80,6 +82,7 @@ class LocalTaskRepository implements TaskRepository {
     await prefs.setBool(_aiEnabledKey, settings.aiEnabled);
     await prefs.setString(_providerKey, settings.provider.name);
     await prefs.setBool(_hapticsKey, settings.hapticsEnabled);
+    await prefs.setBool(_notificationsKey, settings.notificationsEnabled);
   }
 
   @override
