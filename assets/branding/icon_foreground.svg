@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="dropGradFg" x1="25%" y1="15%" x2="78%" y2="90%">
+      <stop offset="0%" stop-color="#FF7452"/>
+      <stop offset="55%" stop-color="#FF5436"/>
+      <stop offset="100%" stop-color="#D9361C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Centered inside Android Adaptive Icon 66/108 safe zone -->
+  <g transform="translate(512, 512) scale(0.74) translate(-512, -504)">
+    <path d="M512 184
+             C512 184 748 418 748 564
+             C748 694.3 642.3 800 512 800
+             C381.7 800 276 694.3 276 564
+             C276 418 512 184 512 184 Z"
+          fill="url(#dropGradFg)"/>
+    <g fill="#FFFFFF">
+      <rect x="372" y="516" width="32" height="108" rx="16"/>
+      <rect x="434" y="454" width="32" height="232" rx="16"/>
+      <rect x="496" y="406" width="32" height="328" rx="16"/>
+      <rect x="558" y="468" width="32" height="204" rx="16"/>
+      <rect x="620" y="522" width="32" height="96" rx="16"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#1D1D28"/>
+      <stop offset="55%" stop-color="#101016"/>
+      <stop offset="100%" stop-color="#09090C"/>
+    </radialGradient>
+    <linearGradient id="dropGrad" x1="25%" y1="15%" x2="78%" y2="90%">
+      <stop offset="0%" stop-color="#FF7452"/>
+      <stop offset="55%" stop-color="#FF5436"/>
+      <stop offset="100%" stop-color="#D9361C"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="52%" r="42%">
+      <stop offset="0%" stop-color="#FF5E42" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FF5E42" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Full-bleed opaque dark background (iOS App Store safe) -->
+  <rect width="1024" height="1024" fill="url(#bgGlow)"/>
+  <circle cx="512" cy="530" r="410" fill="url(#halo)"/>
+
+  <!-- Subtle precision ring -->
+  <circle cx="512" cy="532" r="330" fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="4"/>
+
+  <!-- Teardrop / VoiceDrop silhouette -->
+  <path d="M512 184
+           C512 184 748 418 748 564
+           C748 694.3 642.3 800 512 800
+           C381.7 800 276 694.3 276 564
+           C276 418 512 184 512 184 Z"
+        fill="url(#dropGrad)"/>
+
+  <!-- Crisp inner waveform bars -->
+  <g fill="#FFFFFF">
+    <rect x="372" y="516" width="32" height="108" rx="16"/>
+    <rect x="434" y="454" width="32" height="232" rx="16"/>
+    <rect x="496" y="406" width="32" height="328" rx="16"/>
+    <rect x="558" y="468" width="32" height="204" rx="16"/>
+    <rect x="620" y="522" width="32" height="96" rx="16"/>
+  </g>
+</svg>
