@@ -34,3 +34,13 @@ jobs:
       - run: flutter pub get
       - run: flutter test
       - run: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../VoiceDrop-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voicedrop-ios-unsigned-ipa
+          path: build/VoiceDrop-unsigned.ipa
