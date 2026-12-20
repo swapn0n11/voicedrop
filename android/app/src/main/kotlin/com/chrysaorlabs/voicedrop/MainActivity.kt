@@ -1,4 +1,4 @@
-package com.voicedrop.voicedrop
+package com.chrysaorlabs.voicedrop
 
 import io.flutter.embedding.android.FlutterActivity
 

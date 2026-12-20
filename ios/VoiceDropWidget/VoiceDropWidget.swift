@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-private let appGroupId = "group.com.voicedrop.voicedrop"
+private let appGroupId = "group.com.chrysaorlabs.voicedrop"
 private let captureURL = URL(string: "voicedrop://capture?homeWidget")!
 
 private enum WidgetPalette {

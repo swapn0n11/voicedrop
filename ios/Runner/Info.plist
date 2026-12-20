@@ -14,7 +14,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.voicedrop.voicedrop</string>
+			<string>com.chrysaorlabs.voicedrop</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>voicedrop</string>

@@ -1,4 +1,4 @@
-package com.voicedrop.voicedrop
+package com.chrysaorlabs.voicedrop
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager

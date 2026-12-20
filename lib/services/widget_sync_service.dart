@@ -13,7 +13,7 @@ abstract class WidgetSyncService {
 class HomeWidgetSyncService implements WidgetSyncService {
   static const _androidProviderName = 'VoiceDropWidgetProvider';
   static const _iOSWidgetName = 'VoiceDropWidget';
-  static const _appGroupId = 'group.com.voicedrop.voicedrop';
+  static const _appGroupId = 'group.com.chrysaorlabs.voicedrop';
 
   StreamSubscription<Uri?>? _clickSub;
 
