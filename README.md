@@ -15,11 +15,11 @@ Built by **Chrysaor Labs** (`com.chrysaorlabs.voicedrop`).
 
 Grab the latest Android APK from **[GitHub Releases](https://github.com/swapn0n11/voicedrop/releases)**:
 
-1. Download **`VoiceDrop-v1.0.0.apk`** on your Android device.
+1. Download **`VoiceDrop-v1.0.1.apk`** on your Android device.
 2. Open the APK and allow *"Install unknown apps"* if prompted by Android.
 3. Grant Microphone and Notification permissions inside the app when prompted.
 
-> **iOS testers:** Unsigned `.ipa` builds (`VoiceDrop-v1.0.0-unsigned.ipa`) are also attached for sideloading via AltStore, SideStore, or TrollStore until App Store release.
+> **iOS testers:** Unsigned `.ipa` builds (`VoiceDrop-v1.0.1-unsigned.ipa`) are also attached for sideloading via AltStore, SideStore, or TrollStore until App Store release.
 
 ## Development & Building from Source
 
